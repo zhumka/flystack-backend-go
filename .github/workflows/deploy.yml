@@ -1,0 +1,58 @@
+name: Deploy
+
+# Деплой при пуше в main. Сначала гейт (сборка + vet + тесты),
+# затем выкатка на сервер по SSH со сборкой образа на самом сервере.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}   # позволяет запустить деплой вручную из вкладки Actions
+
+jobs:
+  # --- Гейт: код должен собираться и проходить тесты до выкатки ---
+  build-test:
+    name: Build & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache: true
+
+      - name: go build
+        run: go build ./...
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        run: go test ./...
+
+  # --- Деплой: SSH на сервер, git pull, пересборка контейнера ---
+  deploy:
+    name: Deploy to server
+    needs: build-test
+    runs-on: ubuntu-latest
+    # Деплой только при реальном пуше/ручном запуске в main, не на форках.
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT }}   # необязателен: если пуст, берётся 22
+          script_stop: true                  # прервать деплой при первой же ошибке
+          script: |
+            set -e
+            cd "${{ secrets.DEPLOY_PATH }}"
+            echo "==> Pulling latest code"
+            git fetch --all
+            git reset --hard origin/main
+            echo "==> Rebuilding and restarting containers"
+            docker compose up -d --build
+            echo "==> Cleaning up dangling images"
+            docker image prune -f
+            echo "==> Done"

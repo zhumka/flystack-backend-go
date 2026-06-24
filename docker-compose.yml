@@ -1,0 +1,65 @@
+# Полный стек: Go-API + PostgreSQL. Запуск: docker compose up --build
+# Значения подставляются из .env (compose читает его автоматически),
+# при отсутствии — берутся дефолты после ":-".
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-flystack}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-flystack}
+      POSTGRES_DB: ${DB_NAME:-flystack}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-flystack} -d ${DB_NAME:-flystack}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Порт БД наружу НЕ публикуем, чтобы не конфликтовать с локальным Postgres.
+    # Для внешнего доступа раскомментируйте (хостовый порт 5433, чтобы не занять 5432):
+    # ports:
+    #   - "5433:5432"
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_PORT: "8080"
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      # URL фронтенда (ссылки в письмах, редирект после OAuth) и разрешённые CORS-источники.
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      # Внутри сети compose API ходит в БД по имени сервиса db:5432.
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-flystack}
+      DB_PASSWORD: ${DB_PASSWORD:-flystack}
+      DB_NAME: ${DB_NAME:-flystack}
+      DB_SSLMODE: disable
+      # Токены и интеграции — берутся из .env, иначе применяются дефолты приложения.
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
+      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-720h}
+      EMAIL_VERIFY_TTL: ${EMAIL_VERIFY_TTL:-24h}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URL: ${GOOGLE_REDIRECT_URL:-http://localhost:8080/api/auth/google/callback}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      # Отправка писем: если задан RESEND_API_KEY — используется Resend, иначе SMTP.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-no-reply@flystack.website}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@flystack.io}
+    ports:
+      - "${APP_HOST_PORT:-8080}:8080"
+
+volumes:
+  pgdata:

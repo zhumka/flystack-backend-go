@@ -1,0 +1,16 @@
+# Секреты и локальное окружение
+.env
+
+# Сборка
+/bin/
+/tmp/
+*.exe
+/api
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

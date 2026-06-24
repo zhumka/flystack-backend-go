@@ -1,0 +1,26 @@
+# Секреты и локальное окружение — НЕ попадают в образ.
+.env
+
+# VCS и IDE
+.git
+.gitignore
+.idea
+.vscode
+
+# Артефакты сборки
+bin
+tmp
+*.exe
+
+# Дизайн-материалы и документация — не нужны рантайму.
+*.md
+*.html
+*.dc.html
+screenshots
+support.js
+.thumbnail
+
+# Docker-файлы
+Dockerfile
+.dockerignore
+docker-compose.yml

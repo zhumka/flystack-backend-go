@@ -4,7 +4,7 @@ name: Deploy
 # затем выкатка на сервер по SSH со сборкой образа на самом сервере.
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch: {}   # позволяет запустить деплой вручную из вкладки Actions
 
 jobs:
@@ -35,7 +35,7 @@ jobs:
     needs: build-test
     runs-on: ubuntu-latest
     # Деплой только при реальном пуше/ручном запуске в main, не на форках.
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/master'
     steps:
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.2.0
@@ -50,7 +50,7 @@ jobs:
             cd "${{ secrets.DEPLOY_PATH }}"
             echo "==> Pulling latest code"
             git fetch --all
-            git reset --hard origin/main
+            git reset --hard origin/master
             echo "==> Rebuilding and restarting containers"
             docker compose up -d --build
             echo "==> Cleaning up dangling images"

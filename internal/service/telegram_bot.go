@@ -121,7 +121,7 @@ func (b *TelegramBot) handleSubscribe(ctx context.Context, chatID string) {
 
 // handlePending показывает отзывы со статусом pending с кнопками модерации.
 func (b *TelegramBot) handlePending(ctx context.Context, chatID string) {
-	items, err := b.reviews.AdminList(ctx, model.ReviewStatusPending)
+	items, err := b.reviews.AdminList(ctx, model.ReviewStatusPending, model.LocaleRU)
 	if err != nil {
 		log.Printf("bot: list pending: %v", err)
 		b.reply(ctx, chatID, "Не удалось получить список, попробуйте позже.")

@@ -29,7 +29,7 @@ type createReviewRequest struct {
 
 // PublicFeed — GET /api/reviews?category= (публичная лента, только approved).
 func (ctrl *ReviewsController) PublicFeed(c *gin.Context) {
-	feed, err := ctrl.reviews.Feed(c.Request.Context(), c.Query("category"))
+	feed, err := ctrl.reviews.Feed(c.Request.Context(), c.Query("category"), c.Query("locale"))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load reviews"})
 		return
@@ -79,7 +79,7 @@ type moderateRequest struct {
 
 // AdminList — GET /api/admin/reviews?status= (модерация).
 func (ctrl *ReviewsController) AdminList(c *gin.Context) {
-	items, err := ctrl.reviews.AdminList(c.Request.Context(), c.Query("status"))
+	items, err := ctrl.reviews.AdminList(c.Request.Context(), c.Query("status"), c.Query("locale"))
 	if errors.Is(err, service.ErrInvalidStatus) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid status filter"})
 		return
@@ -125,7 +125,7 @@ func (ctrl *ReviewsController) Mine(c *gin.Context) {
 		return
 	}
 
-	mine, err := ctrl.reviews.Mine(c.Request.Context(), userID)
+	mine, err := ctrl.reviews.Mine(c.Request.Context(), userID, c.Query("locale"))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load reviews"})
 		return

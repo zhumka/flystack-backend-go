@@ -33,35 +33,36 @@ func (r *ReviewsRepository) Create(ctx context.Context, rev *model.Review) error
 }
 
 // listItemSelect — общий SELECT для ленты и кабинета (отзыв + работа).
+// Заголовок работы локализован (jsonb): резолвим под $1 с откатом на ru.
 const listItemSelect = `
 	SELECT r.id, r.author_name, r.role_text, r.rating, r.text, r.status, r.created_at,
-	       w.id, w.slug, w.title, w.category
+	       w.id, w.slug, COALESCE(w.title->>$1, w.title->>'ru', ''), w.category
 	FROM reviews r
 	JOIN works w ON w.id = r.work_id`
 
 // ListApproved возвращает опубликованные отзывы, опц. отфильтрованные
-// по категории работы (пустая строка — все категории).
-func (r *ReviewsRepository) ListApproved(ctx context.Context, category string) ([]model.ReviewListItem, error) {
+// по категории работы (пустая строка — все категории), в локали locale.
+func (r *ReviewsRepository) ListApproved(ctx context.Context, category, locale string) ([]model.ReviewListItem, error) {
 	query := listItemSelect + `
-		WHERE r.status = 'approved' AND ($1 = '' OR w.category = $1)
+		WHERE r.status = 'approved' AND ($2 = '' OR w.category = $2)
 		ORDER BY r.created_at DESC`
-	return r.queryItems(ctx, query, category)
+	return r.queryItems(ctx, query, locale, category)
 }
 
 // ListByUser возвращает все отзывы пользователя (любой статус) для кабинета.
-func (r *ReviewsRepository) ListByUser(ctx context.Context, userID string) ([]model.ReviewListItem, error) {
+func (r *ReviewsRepository) ListByUser(ctx context.Context, userID, locale string) ([]model.ReviewListItem, error) {
 	query := listItemSelect + `
-		WHERE r.user_id = $1
+		WHERE r.user_id = $2
 		ORDER BY r.created_at DESC`
-	return r.queryItems(ctx, query, userID)
+	return r.queryItems(ctx, query, locale, userID)
 }
 
 // ListByStatus возвращает отзывы для модерации. Пустой статус — все статусы.
-func (r *ReviewsRepository) ListByStatus(ctx context.Context, status string) ([]model.ReviewListItem, error) {
+func (r *ReviewsRepository) ListByStatus(ctx context.Context, status, locale string) ([]model.ReviewListItem, error) {
 	query := listItemSelect + `
-		WHERE ($1 = '' OR r.status = $1)
+		WHERE ($2 = '' OR r.status = $2)
 		ORDER BY r.created_at DESC`
-	return r.queryItems(ctx, query, status)
+	return r.queryItems(ctx, query, locale, status)
 }
 
 // Moderate меняет статус отзыва и фиксирует модератора и время.
@@ -84,8 +85,8 @@ func (r *ReviewsRepository) Moderate(ctx context.Context, id, status, moderatorI
 	return nil
 }
 
-func (r *ReviewsRepository) queryItems(ctx context.Context, query string, arg string) ([]model.ReviewListItem, error) {
-	rows, err := r.db.Query(ctx, query, arg)
+func (r *ReviewsRepository) queryItems(ctx context.Context, query string, args ...any) ([]model.ReviewListItem, error) {
+	rows, err := r.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("query reviews: %w", err)
 	}

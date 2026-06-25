@@ -25,7 +25,7 @@ func NewWorksController(works *service.WorksService) *WorksController {
 func (ctrl *WorksController) List(c *gin.Context) {
 	category := c.Query("category")
 
-	works, err := ctrl.works.PublicList(c.Request.Context(), category)
+	works, err := ctrl.works.PublicList(c.Request.Context(), category, c.Query("locale"))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load works"})
 		return
@@ -38,7 +38,7 @@ func (ctrl *WorksController) List(c *gin.Context) {
 func (ctrl *WorksController) GetBySlug(c *gin.Context) {
 	slug := c.Param("slug")
 
-	work, err := ctrl.works.PublicBySlug(c.Request.Context(), slug)
+	work, err := ctrl.works.PublicBySlug(c.Request.Context(), slug, c.Query("locale"))
 	if errors.Is(err, repository.ErrNotFound) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "work not found"})
 		return
@@ -52,22 +52,23 @@ func (ctrl *WorksController) GetBySlug(c *gin.Context) {
 }
 
 // workRequest — тело создания/обновления работы (admin).
+// Локализованные поля приходят объектами {"ru":..,"en":..}.
 type workRequest struct {
-	Slug      string          `json:"slug" binding:"required"`
-	Title     string          `json:"title" binding:"required"`
-	Subtitle  string          `json:"subtitle"`
-	Category  string          `json:"category" binding:"required"`
-	Year      *int            `json:"year"`
-	CoverURL  *string         `json:"cover_url"`
-	Tagline   string          `json:"tagline"`
-	Challenge string          `json:"challenge"`
-	Solution  string          `json:"solution"`
-	Result    string          `json:"result"`
-	Metrics   json.RawMessage `json:"metrics"`
-	Services  []string        `json:"services"`
-	Gallery   []string        `json:"gallery"`
-	Published bool            `json:"published"`
-	SortOrder int             `json:"sort_order"`
+	Slug      string              `json:"slug" binding:"required"`
+	Title     model.LocalizedText `json:"title" binding:"required"`
+	Subtitle  model.LocalizedText `json:"subtitle"`
+	Category  string              `json:"category" binding:"required"`
+	Year      *int                `json:"year"`
+	CoverURL  *string             `json:"cover_url"`
+	Tagline   model.LocalizedText `json:"tagline"`
+	Challenge model.LocalizedText `json:"challenge"`
+	Solution  model.LocalizedText `json:"solution"`
+	Result    model.LocalizedText `json:"result"`
+	Metrics   json.RawMessage     `json:"metrics"`
+	Services  []string            `json:"services"`
+	Gallery   []string            `json:"gallery"`
+	Published bool                `json:"published"`
+	SortOrder int                 `json:"sort_order"`
 }
 
 func (req workRequest) toModel() model.Work {

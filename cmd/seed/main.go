@@ -42,6 +42,7 @@ func main() {
 
 	seedAdmin(ctx, pool)
 	seedContent(ctx, pool)
+	seedWorks(ctx, pool)
 
 	log.Println("seed: done")
 }
@@ -119,4 +120,32 @@ func seedContent(ctx context.Context, pool *pgxpool.Pool) {
 		}
 	}
 	log.Printf("seed: %d content rows", len(items))
+}
+
+// seedWorks добавляет пример двуязычной работы портфолио (идемпотентно по slug).
+// Локализованные поля — jsonb {ru,en}; публичная выдача резолвит их по ?locale=.
+func seedWorks(ctx context.Context, pool *pgxpool.Pool) {
+	_, err := pool.Exec(ctx,
+		`INSERT INTO works
+			(slug, title, subtitle, category, year, tagline, challenge, solution, result,
+			 metrics, services, published, sort_order)
+		 VALUES (
+			'demo-shop',
+			'{"ru":"Интернет-магазин под ключ","en":"Turnkey online store"}',
+			'{"ru":"Каталог, корзина и оплата","en":"Catalog, cart and checkout"}',
+			'ecommerce', 2025,
+			'{"ru":"Запустили продажи за 3 недели","en":"Launched sales in 3 weeks"}',
+			'{"ru":"Старый сайт не держал нагрузку и терял заказы.","en":"The old site could not handle load and lost orders."}',
+			'{"ru":"Переписали фронт на Next.js и вынесли каталог в отдельный сервис.","en":"Rebuilt the front-end on Next.js and split out the catalog service."}',
+			'{"ru":"Конверсия выросла, заказы перестали теряться.","en":"Conversion grew, orders stopped getting lost."}',
+			'[{"label":"Конверсия","value":"+38%"},{"label":"Время загрузки","value":"0.8s"}]',
+			ARRAY['Next.js','PostgreSQL','Stripe'],
+			TRUE, 1
+		 )
+		 ON CONFLICT (slug) DO NOTHING`,
+	)
+	if err != nil {
+		log.Fatalf("seed: upsert demo work: %v", err)
+	}
+	log.Printf("seed: demo work ready")
 }

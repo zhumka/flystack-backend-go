@@ -121,9 +121,10 @@ func (s *ReviewsService) Create(ctx context.Context, userID string, in ReviewInp
 	return *review, nil
 }
 
-// Feed возвращает опубликованные отзывы и сводку (средняя оценка, число).
-func (s *ReviewsService) Feed(ctx context.Context, category string) (PublicFeed, error) {
-	items, err := s.reviews.ListApproved(ctx, category)
+// Feed возвращает опубликованные отзывы и сводку (средняя оценка, число)
+// с заголовками работ в локали locale.
+func (s *ReviewsService) Feed(ctx context.Context, category, locale string) (PublicFeed, error) {
+	items, err := s.reviews.ListApproved(ctx, category, model.NormalizeLocale(locale))
 	if err != nil {
 		return PublicFeed{}, err
 	}
@@ -144,11 +145,11 @@ func (s *ReviewsService) Feed(ctx context.Context, category string) (PublicFeed,
 }
 
 // AdminList возвращает отзывы для модерации (фильтр по статусу, пустой — все).
-func (s *ReviewsService) AdminList(ctx context.Context, status string) ([]model.ReviewListItem, error) {
+func (s *ReviewsService) AdminList(ctx context.Context, status, locale string) ([]model.ReviewListItem, error) {
 	if status != "" && !validModerationStatus[status] {
 		return nil, ErrInvalidStatus
 	}
-	return s.reviews.ListByStatus(ctx, status)
+	return s.reviews.ListByStatus(ctx, status, model.NormalizeLocale(locale))
 }
 
 // Moderate меняет статус отзыва (approve/reject/снять с публикации).
@@ -160,8 +161,8 @@ func (s *ReviewsService) Moderate(ctx context.Context, reviewID, status, moderat
 }
 
 // Mine возвращает отзывы пользователя и счётчики по статусам.
-func (s *ReviewsService) Mine(ctx context.Context, userID string) (MyReviews, error) {
-	items, err := s.reviews.ListByUser(ctx, userID)
+func (s *ReviewsService) Mine(ctx context.Context, userID, locale string) (MyReviews, error) {
+	items, err := s.reviews.ListByUser(ctx, userID, model.NormalizeLocale(locale))
 	if err != nil {
 		return MyReviews{}, err
 	}
